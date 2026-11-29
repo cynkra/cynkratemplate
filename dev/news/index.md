@@ -1,5 +1,34 @@
 # Changelog
 
+## cynkratemplate 0.0.2.9041
+
+### Bug fixes
+
+- Install dev dependencies from the universe-wide r-universe repository
+  ([\#179](https://github.com/cynkra/cynkratemplate/issues/179)).
+
+### Features
+
+- Make committing the revdep report a `commit` input, and point the
+  release pull request at the run
+  ([\#178](https://github.com/cynkra/cynkratemplate/issues/178)).
+
+- Check the reverse dependencies including Suggests by default
+  ([\#176](https://github.com/cynkra/cynkratemplate/issues/176)).
+
+### Continuous integration
+
+- Retry the R versions lookup, fall back when svn.r-project.org is
+  unreachable, and install missing packages
+  ([\#177](https://github.com/cynkra/cynkratemplate/issues/177)).
+
+### Performance
+
+#### revdepx
+
+- Compile the dev binary through ccache
+  ([\#172](https://github.com/cynkra/cynkratemplate/issues/172)).
+
 ## cynkratemplate 0.0.2.9040
 
 ### Features
