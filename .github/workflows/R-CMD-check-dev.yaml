@@ -342,6 +342,9 @@ jobs:
             descs <- list(desc)
             tried <- character()
             for (round in 1:10) {
+              if (length(descs) == 0) {
+                break
+              }
               unmet <- do.call(rbind, lapply(descs, unmet_requirements))
               unmet <- unmet[!unmet$package %in% tried, , drop = FALSE]
               if (nrow(unmet) == 0) {
