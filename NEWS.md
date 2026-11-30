@@ -1,5 +1,12 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# cynkratemplate 0.0.2.9042
+
+## Bug fixes
+
+- Upgrade outdated dependencies of dev packages and install unsupported Remotes with pak (#180).
+
+
 # cynkratemplate 0.0.2.9041
 
 ## Bug fixes
