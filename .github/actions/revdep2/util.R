@@ -907,10 +907,14 @@ cran_db <- local({
 # everything it imports were installed there before the shard started. The
 # install phase then unlinks the package under test from it, so that neither
 # half's cascading library is shadowed -- and when the package under test is
-# one of those imports (rprojroot, desc, callr, jsonlite, ...), the driver can
+# one of those imports (rprojroot, desc, callr, ...), the driver can
 # no longer load rcmdcheck, and every check comes back as "no readable result".
 # Only the `R CMD check` children see `lib-old` and `lib-new`, through the
 # `R_LIBS` that check-pair.sh gives them.
+#
+# This covers what the check phase loads after it starts. A package the driver
+# loads earlier is not covered: shard.R reads the plan with jsonlite at the top,
+# so jsonlite as the package under test still fails before this is called.
 #
 # Appending the old library puts the CRAN release back within the driver's
 # reach without letting it shadow anything. `.libPaths(new)` sets
