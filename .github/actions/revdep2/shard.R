@@ -431,6 +431,13 @@ if (!do_check) {
   quit(save = "no", status = 0)
 }
 
+# The package under test is no longer in the shared library, which is also
+# where the driver's own rcmdcheck lives; see append_lib_path() for why the
+# check phase cannot load rcmdcheck without this when that package is one of
+# its imports. First thing in the phase, before anything below loads a
+# namespace, and in this process whether it also ran the install phase or not.
+append_lib_path(lib_old)
+
 # An install phase that never finished leaves no state, and there is nothing
 # to check without the two one-package libraries it builds. But every package
 # still has to be *accounted for*: `missing` -- which is what the collector
@@ -502,19 +509,17 @@ invisible(file.create(manifest_path))
 # What a check will be able to load, which is not the same as what is in the
 # shared library: the package under test is deliberately *not* there. It is
 # unlinked at the end of the install phase so that neither half's cascading
-# library is shadowed by it, and it lives in `lib-old` and `lib-new` instead --
-# neither of which is on this process's `.libPaths()`, because only
-# `check-pair.sh` puts them on `R_LIBS`.
+# library is shadowed by it, and it lives in `lib-old` and `lib-new` instead.
+# Only `check-pair.sh` puts those on the checks' `R_LIBS`; this process sees
+# `lib-old` because the phase appended it to `.libPaths()` above.
 #
-# Asking the bare `installed.packages()` therefore reports the package under
-# test as missing, and `strong_missing()` below then reports it missing for
+# Without it, `installed.packages()` would report the package under test as
+# missing, and `strong_missing()` below would then report it missing for
 # every revdep that depends on it strongly -- which is every revdep, under
 # `which: strong`. The whole shard would come back `depfail` having checked
 # nothing. Before the install and check phases were split this line ran while
 # the package was still in the shared library, so the question never arose.
-installed <- rownames(utils::installed.packages(
-  lib.loc = c(.libPaths(), lib_old)
-))
+installed <- rownames(utils::installed.packages(lib.loc = .libPaths()))
 
 # One manifest line, appended as soon as the package has one.
 reported <- character()
