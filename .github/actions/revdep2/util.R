@@ -901,6 +901,36 @@ cran_db <- local({
   }
 })
 
+# Let this R process load from `extra` as well, as the last resort.
+#
+# The shard's shared library is also the driver's own: rcmdcheck and
+# everything it imports were installed there before the shard started. The
+# install phase then unlinks the package under test from it, so that neither
+# half's cascading library is shadowed -- and when the package under test is
+# one of those imports (rprojroot, desc, callr, ...), the driver can
+# no longer load rcmdcheck, and every check comes back as "no readable result".
+# Only the `R CMD check` children see `lib-old` and `lib-new`, through the
+# `R_LIBS` that check-pair.sh gives them.
+#
+# This covers what the check phase loads after it starts. A package the driver
+# loads earlier is not covered: shard.R reads the plan with jsonlite at the top,
+# so jsonlite as the package under test still fails before this is called.
+#
+# Appending the old library puts the CRAN release back within the driver's
+# reach without letting it shadow anything. `.libPaths(new)` sets
+# `unique(c(new, .Library.site, .Library))`, and since `new` already holds the
+# site and system libraries, `extra` lands after all of them, behind the system
+# library even: it supplies only what no other library has, which is the
+# package under test. The shared library stays first, so whatever installs into
+# `.libPaths()[[1]]` still installs there. Nothing else changes: `.libPaths()`
+# sets no environment variable, so the children keep the `R_LIBS` they are
+# given, and only callr (which is not used in the check phase) would pass the
+# paths on.
+append_lib_path <- function(extra) {
+  .libPaths(c(.libPaths(), extra))
+  invisible(.libPaths())
+}
+
 base_packages <- function() {
   rownames(utils::installed.packages(priority = c("base", "recommended")))
 }
