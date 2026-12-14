@@ -1,5 +1,22 @@
 # Changelog
 
+## cynkratemplate 0.0.2.9043
+
+### Chore
+
+- Auto-update from GitHub Actions.
+
+  Run:
+  <https://github.com/cynkra/cynkratemplate/actions/runs/47011975308>
+
+## cynkratemplate 0.0.2.9042
+
+### Bug fixes
+
+- Upgrade outdated dependencies of dev packages and install unsupported
+  Remotes with pak
+  ([\#180](https://github.com/cynkra/cynkratemplate/issues/180)).
+
 ## cynkratemplate 0.0.2.9041
 
 ### Bug fixes
