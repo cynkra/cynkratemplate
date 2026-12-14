@@ -1,5 +1,16 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# cynkratemplate 0.0.2.9044
+
+## Bug fixes
+
+- Let the `revdep2` check phase load tooling that imports the package under test (#182).
+
+## Continuous integration
+
+- Check release-named branches and deploy the site from them (#181).
+
+
 # cynkratemplate 0.0.2.9043
 
 ## Chore
