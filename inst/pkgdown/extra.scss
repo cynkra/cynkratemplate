@@ -79,18 +79,19 @@
   font-display: swap;
 }
 
-$logo: 100px;
-$logo-pad: 20px;
+$logo: 72px;
+$logo-pad: 14px;
 
 body {
   // NOTE: offset the navbar height
   padding-top: $logo + 2 * $logo-pad;
+  background: var(--color-cynkra-gray-8);
 }
 
 .navbar {
   --bs-navbar-padding-y: #{$logo-pad};
 
-  background-color: white !important;
+  background-color: var(--color-cynkra-gray) !important;
 
   .container {
     max-width: none;
@@ -125,9 +126,18 @@ html { scroll-padding-top: 24px; }
 .navbar-brand {
   --bs-navbar-brand-padding-y: 4px;
 
+  &, &:hover {
+    padding-bottom: 0;
+    font-size: 24px;
+    line-height: 1.2;
+    color: white;
+  }
+
   + small {
     padding-top: var(--bs-navbar-brand-padding-y);
-    padding-bottom: var(--bs-navbar-brand-padding-y);
+    padding-bottom: 1px;
+    font-size: 14px;
+    color: var(--color-cynkra-gray-5) !important;
   }
 }
 
@@ -201,15 +211,13 @@ $copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 .navbar {
   --grow: 0.24s cubic-bezier(0.22, 0.8, 0.3, 1);
 
-  // the background moves on its own, so that nothing on the page does; it starts above the page to hide its shadow there
+  // the background moves on its own, so that nothing on the page does
   &::before {
     content: "";
     position: absolute;
-    inset: -100px 0 0;
+    inset: 0;
     z-index: -1;
     background: inherit;
-    box-shadow: rgba(19, 16, 34, 0.06) 0px 4.4px 12px -1px,
-      rgba(19, 16, 34, 0.03) 0px 2px 6.4px -1px;
   }
 
   &::before, .logo-cynkra img, .navbar-brand, .navbar-brand + small, .navbar-collapse, .navbar-toggler {
@@ -247,8 +255,9 @@ $copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
   box-shadow: none;
 
   position: absolute;
-  top: 30px;
+  top: 14px;
   right: 8px;
+  filter: invert(1);
 }
 
 .navbar-collapse {
@@ -267,11 +276,11 @@ $ease: cubic-bezier(0.3, 0.7, 0.3, 1);
 $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/%3E%3C/svg%3E");
 
 .navbar {
-  --nav-text: var(--color-cynkra-gray);
-  --nav-muted: var(--color-cynkra-gray-3);
-  --nav-accent: color-mix(in srgb, var(--page-accent) 68%, black);
-  --nav-panel: var(--color-cynkra-gray-7);
-  --nav-panel-hover: color-mix(in srgb, var(--color-cynkra-gray-7) 94%, var(--color-cynkra-gray));
+  --nav-text: white;
+  --nav-muted: var(--color-cynkra-gray-5);
+  --nav-accent: var(--color-cynkra-green-3);
+  --nav-panel: var(--color-cynkra-gray-2);
+  --nav-panel-hover: color-mix(in srgb, var(--color-cynkra-gray-2) 92%, white);
 
   // a line grows under the label, and stays under the current page
   .navbar-nav .nav-item > .nav-link {
@@ -472,7 +481,7 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
 // NOTE: values follow _typography.css, _code.css and _callout.css in cynkraweb
 :root {
   --page-accent: var(--color-cynkra-green);
-  --code-bg: var(--color-cynkra-gray-8);
+  --code-bg: var(--color-cynkra-gray-7);
   --hairline: rgba(0, 0, 0, 0.15);
 }
 
@@ -534,13 +543,35 @@ main {
 }
 
 .page-header {
-  margin: 0 0 32px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--hairline);
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 220px;
+  margin: 0 0 40px;
+  padding: 40px 0 28px;
+  color: white;
+  border: 0;
+
+  // NOTE: room for the header, which grows when hovering over the logo
+  @media (min-width: 768px) { padding-top: 92px; }
+
+  // the band runs past the padding of the page
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -30px;
+    z-index: -1;
+    background: var(--page-accent);
+  }
+
+  h1 { max-width: 48rem; margin-bottom: 8px; }
+  .logo { display: none; }
 
   small {
-    font-size: 14px;
-    color: var(--color-cynkra-gray-3);
+    font-size: 16px;
+    color: white;
   }
 
   small a, small a code {
@@ -728,6 +759,44 @@ aside .list-unstyled { font-size: 16px; }
 }
 
 #toc > .nav .nav a.nav-link { padding-left: 16px; }
+
+/* the contents list on the left, as the author on a blog post ---------------*/
+body > .container {
+  max-width: none;
+  padding: 0 30px;
+}
+
+.row > main { margin-top: 0; }
+.row > aside { margin-top: 48px; }
+
+@media (min-width: 768px) {
+  body > .container > .row {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 50rem) minmax(0, 1fr);
+    column-gap: 40px;
+    align-content: start;
+    margin: 0;
+
+    &::before, &::after { content: none; }
+
+    // the parts of the page are placed one by one; the home page wraps them in one more section
+    > main, > main > .section.level1 { display: contents; }
+    > main > *, > main > .section.level1 > * { grid-column: 2; min-width: 0; }
+    > main > .page-header, > main > .section.level1 > .page-header { grid-column: 1 / -1; grid-row: 1; }
+
+    // margins do not collapse in a grid
+    > main > div.sourceCode, > main > pre { margin-top: 0; }
+    > main > .section > h2:first-child, > main > .section.level1 > .section > h2:first-child { margin-top: 28px; }
+
+    > aside {
+      grid-column: 1;
+      grid-row: 2 / span 300;
+      width: auto;
+      margin: 0;
+      padding: 0;
+    }
+  }
+}
 
 footer {
   position: relative;
