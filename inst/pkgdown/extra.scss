@@ -71,6 +71,14 @@
   line-gap-override: 0%;
 }
 
+@font-face {
+  font-family: "Overpass Mono";
+  src: url("https://cynkra.com/assets/fonts/overpass-mono-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
   // NOTE: offset the navbar height
   padding-top: 140px;
@@ -190,9 +198,268 @@ li.active a.nav-link {
   }
 }
 
+/* typesetting, after the cynkra.com blog ------------------------------------*/
+// NOTE: values follow _typography.css, _code.css and _callout.css in cynkraweb
+:root {
+  --page-accent: var(--color-cynkra-green);
+  --code-bg: var(--color-cynkra-gray-8);
+  --hairline: rgba(0, 0, 0, 0.15);
+}
+
+$text-width: 36rem;
+
+body {
+  color: var(--color-cynkra-gray);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+main {
+  h1 {
+    margin: 0 0 12px;
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.5px;
+    @media (min-width: 1024px) { font-size: 48px; }
+  }
+
+  h2 {
+    margin: 48px 0 20px;
+    font-size: 26px;
+    line-height: 1.2;
+    @media (min-width: 1024px) { font-size: 30px; }
+  }
+
+  h3 {
+    margin: 36px 0 16px;
+    font-size: 22px;
+    line-height: 1.3;
+  }
+
+  h4 {
+    margin: 36px 0 12px;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+
+  h2 + .section > h3,
+  h2 + h3 { margin-top: 0; }
+
+  p, ul, ol, dl { margin-bottom: 20px; }
+
+  // about 70 characters; code, tables and images use the full column
+  p:not(:has(img, video, iframe, svg)), ul, ol, dl, h2, h3, h4, blockquote {
+    max-width: $text-width;
+  }
+}
+
+.page-header {
+  margin: 0 0 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hairline);
+
+  small {
+    font-size: 14px;
+    color: var(--color-cynkra-gray-3);
+  }
+
+  small a, small a code {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+  }
+}
+
+/* links */
+main :is(p, li, dd, td, small) a:not(.btn),
+main pre a:not(.btn),
+aside li a,
+footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+
+  &:hover, &:focus-visible {
+    color: inherit;
+    text-decoration-color: currentColor;
+  }
+}
+
+main pre a:not(.btn) {
+  text-underline-offset: 3px;
+  &:not(:hover) { text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); }
+}
+
+/* lists: slashes and numbers in the page colour */
+main ul:not([class]) {
+  padding-left: 0;
+  list-style: none;
+
+  > li {
+    position: relative;
+    padding-left: 1.4em;
+
+    &::before {
+      content: "/";
+      position: absolute;
+      left: 0;
+      font-family: "Overpass Mono", monospace;
+      font-weight: 500;
+      color: var(--page-accent);
+    }
+  }
+}
+
+main ol:not([class]) {
+  --number-width: 1.6em;
+  padding-left: var(--number-width);
+  list-style: none !important; // pandoc sets the type inline
+
+  &:has(> li:nth-child(10)) { --number-width: 2.2em; }
+
+  > li::before {
+    content: counter(list-item) ".";
+    float: left;
+    position: relative;
+    top: 0.15em;
+    width: var(--number-width);
+    margin-left: calc(-1 * var(--number-width));
+    font-family: "Overpass Mono", monospace;
+    font-weight: 500;
+    color: var(--page-accent);
+  }
+}
+
+main li {
+  margin-bottom: 0;
+  + li { margin-top: 0.4em; }
+  > p { margin-bottom: 0; }
+  > p + p { margin-top: 20px; }
+}
+
+/* code */
+pre {
+  margin: 0;
+  padding: 16px 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  font-variant-ligatures: none;
+  tab-size: 4;
+  color: black;
+  background: var(--code-bg);
+  border: 0;
+  border-radius: 6px;
+  overflow-x: auto;
+
+  code {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+  }
+}
+
+main div.sourceCode, main > pre, main .section > pre { margin: 8px 0 20px; }
+main div.sourceCode pre { margin: 0; }
+
+:not(pre) > code,
+a:not(.btn) > code {
+  padding: 0.1em 0.3em;
+  font-size: 0.85em;
+  font-variant-ligatures: none;
+  color: black;
+  background: var(--code-bg);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+pre code, code.sourceCode {
+  span.co { color: #6a6a6a; font-style: normal; }
+  span.fu, span.fl, span.dv, span.cn { color: #b35500; }
+  span.st, span.ch, span.sc { color: #2e7d32; }
+  span.kw, span.cf { color: #8a3f8a; font-weight: 400; }
+  span.op { color: #555; }
+  span.va, span.at, span.ex { color: inherit; }
+}
+
+.r-out, .r-msg, .r-plt { color: #6a6a6a; }
+
+/* argument lists, quotes and tables */
+main dl:not(.contributors) dt {
+  margin-top: 16px;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.85em;
+  font-weight: 400;
+  color: black;
+  &:first-child { margin-top: 0; }
+}
+
+main dd {
+  margin-bottom: 0;
+  padding-left: 0;
+  > p { margin-bottom: 0; }
+}
+
+main blockquote {
+  margin: 32px 0;
+  padding: 20px 24px 20px 20px;
+  font-size: inherit;
+  background: color-mix(in srgb, var(--page-accent) 10%, var(--color-cynkra-gray-8));
+  border-left: 4px solid color-mix(in srgb, var(--page-accent) 80%, black);
+  > :last-child { margin-bottom: 0; }
+}
+
+main table {
+  --bs-table-bg: transparent;
+  font-size: 16px;
+  th { font-weight: 400; color: var(--color-cynkra-gray-3); }
+  td, th { padding: 12px 24px 12px 0; border-color: var(--hairline); }
+}
+
+/* sidebar */
+#toc h2, aside h2 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 2.8px;
+  text-transform: uppercase;
+  color: var(--color-cynkra-gray-3);
+}
+
+aside h2:not(:first-child) { margin-top: 28px; }
+aside .list-unstyled { font-size: 16px; }
+
+#toc > .nav a.nav-link {
+  margin: 0;
+  padding: 5px 0;
+  font-size: 16px;
+  line-height: 1.4;
+  text-decoration: none;
+  color: var(--color-cynkra-gray-3);
+  background: none;
+
+  &:is(:hover, :focus, .active) { color: black; background: none; }
+}
+
+#toc > .nav .nav a.nav-link { padding-left: 16px; }
+
 footer {
   position: relative;
   overflow: hidden;
+  margin-top: 64px;
   margin-bottom: 0;
+  padding-top: 20px;
   padding-bottom: 1rem;
+  font-size: 14px;
+  border-top: 1px solid var(--hairline);
 }
