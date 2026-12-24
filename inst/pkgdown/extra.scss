@@ -108,6 +108,21 @@ body {
   }
 }
 
+// NOTE: the header scrolls away with the page, as on cynkraweb. This overrides headroom.js,
+// which slides it in and out whenever the scroll direction changes.
+.navbar.fixed-top {
+  position: absolute;
+  transform: none;
+  transition: none;
+}
+
+html { scroll-padding-top: 24px; }
+
+#toc {
+  top: 24px;
+  max-height: calc(100vh - 48px);
+}
+
 .navbar-nav .nav-item > .nav-link {
   padding: 8px;
 }
