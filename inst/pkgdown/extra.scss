@@ -79,21 +79,17 @@
   font-display: swap;
 }
 
+$logo: 100px;
+$logo-pad: 20px;
+
 body {
   // NOTE: offset the navbar height
-  padding-top: 140px;
-
-  // NOTE: on cynkraweb we have a bigger logo above md:768px
-  // @media (min-width: 768px) {
-  //   padding-top: 180px;
-  // }
+  padding-top: $logo + 2 * $logo-pad;
 }
 
 .navbar {
-  --bs-navbar-padding-y: 20px;
+  --bs-navbar-padding-y: #{$logo-pad};
 
-  box-shadow: rgba(19, 16, 34, 0.06) 0px 4.4px 12px -1px,
-    rgba(19, 16, 34, 0.03) 0px 2px 6.4px -1px;
   background-color: white !important;
 
   .container {
@@ -141,31 +137,67 @@ html { scroll-padding-top: 24px; }
 }
 
 .logo-cynkra {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
   margin-right: 20px;
 
-  &:active svg,
-  &:active img,
-  &:hover svg,
-  &:hover img {
-    @media (min-width: 768px) {
-      transform: scale(1.4);
-    }
+  &, img {
+    width: $logo;
+    height: $logo;
   }
+
+  img { transform-origin: top left; }
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 }
 
-.logo-cynkra,
-.logo-cynkra svg,
-.logo-cynkra img {
-  width: 100px;
-  height: 100px;
-  transform-origin: top left;
-  transition: transform 0.3s ease-in-out;
+/* on hover over the logo, the header takes the size it has on cynkra.com ----*/
+// NOTE: $to is the size of the logo there, with 20px around it
+@mixin header-as-on-cynkraweb($to) {
+  $grow: $to + 40px - $logo - 2 * $logo-pad;
+  $down: $to + 20px - $logo - $logo-pad;
 
-  // NOTE: on cynkraweb we have a bigger logo above md:768px
-  // @media (min-width: 768px) {
-  //   width: 140px;
-  //   height: 140px;
-  // }
+  &::before { transform: translateY($grow); }
+  .logo-cynkra { margin-right: 20px + $to - $logo; } // a long menu gives way
+  .logo-cynkra img { transform: translateY(20px - $logo-pad) scale($to / $logo); }
+  .navbar-brand, .navbar-brand + small, .navbar-collapse { transform: translateY($down); }
+  .navbar-toggler { transform: translateY($grow / 2); }
+  .nav-item:has(input) { min-width: 5rem; }
+}
+
+.navbar {
+  --grow: 0.24s cubic-bezier(0.22, 0.8, 0.3, 1);
+
+  // the background moves on its own, so that nothing on the page does; it starts above the page to hide its shadow there
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -100px 0 0;
+    z-index: -1;
+    background: inherit;
+    box-shadow: rgba(19, 16, 34, 0.06) 0px 4.4px 12px -1px,
+      rgba(19, 16, 34, 0.03) 0px 2px 6.4px -1px;
+  }
+
+  &::before, .logo-cynkra img, .navbar-brand, .navbar-brand + small, .navbar-collapse, .navbar-toggler {
+    transition: transform var(--grow);
+  }
+  .logo-cynkra { transition: margin-right var(--grow); }
+
+  &:has(.logo-cynkra:focus-visible) {
+    @include header-as-on-cynkraweb(100px);
+    @media (min-width: 768px) { @include header-as-on-cynkraweb(140px); }
+  }
+
+  @media (hover: hover) {
+    &:has(.logo-cynkra:hover) {
+      --grow: 0.38s cubic-bezier(0.22, 0.8, 0.3, 1) 0.06s; // the delay ignores a pointer that only passes over
+      @include header-as-on-cynkraweb(100px);
+      @media (min-width: 768px) { @include header-as-on-cynkraweb(140px); }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) { --grow: 0s !important; }
 }
 
 .cynkra-square {
@@ -356,7 +388,7 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
     .navbar-nav { align-items: flex-end; }
     .nav-item.dropdown { position: relative; }
     // from the lower edge of the header, in line with the label
-    .dropdown-menu { left: -8px; top: calc(100% + 20px); }
+    .dropdown-menu { left: -8px; top: calc(100% + #{$logo-pad}); }
 
     // the search field gives way first where the menu is long
     .navbar-nav:has(input) { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
