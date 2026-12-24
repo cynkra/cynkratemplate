@@ -498,6 +498,9 @@ main {
     line-height: 1.1;
     letter-spacing: -0.5px;
     @media (min-width: 1024px) { font-size: 48px; }
+
+    // the title of a home page may link to the site itself
+    a { color: inherit; text-decoration: none; }
   }
 
   h2 {
