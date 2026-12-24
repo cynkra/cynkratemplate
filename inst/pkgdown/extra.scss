@@ -51,6 +51,26 @@
   font-style: normal;
 }
 
+// NOTE: a page first draws in a system font until Frutiger has loaded.
+// Arial with the proportions of Frutiger keeps the header in place; the capitals of the menu need their own.
+@font-face {
+  font-family: "frutiger-fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 100.5%;
+  ascent-override: 112.5%;
+  descent-override: 25.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "frutiger-fallback-caps";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 87.2%;
+  ascent-override: 129.6%;
+  descent-override: 29.8%;
+  line-gap-override: 0%;
+}
+
 body {
   // NOTE: offset the navbar height
   padding-top: 140px;
