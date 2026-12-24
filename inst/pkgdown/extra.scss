@@ -690,11 +690,6 @@ a:not(.btn) > code {
   overflow-wrap: anywhere;
 }
 
-// in a heading the font is enough to mark code
-main h1, main h2, main h3, main h4, main h5, main h6 {
-  code, a:not(.btn) > code { padding: 0; color: inherit; background: none; }
-}
-
 pre code, code.sourceCode {
   span.co { color: #6a6a6a; font-style: normal; }
   span.fu, span.fl, span.dv, span.cn { color: #b35500; }
