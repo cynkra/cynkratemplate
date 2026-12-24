@@ -548,6 +548,9 @@ main {
   }
 }
 
+// NOTE: pkgdown keeps the link icon on the heading in the address, here it only shows on hover
+:is(h2, h3, h4, h5, h6, dt):target:not(:hover) > a.anchor { display: none; }
+
 /* links */
 main :is(p, li, dd, td, small) a:not(.btn),
 main pre a:not(.btn),
