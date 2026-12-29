@@ -1,7 +1,12 @@
 name: "Update commit status"
 description: >
-  Set the `rcc` commit status from a finished `rcc` run, on the commit the pull
+  Set the `rcc` commit status from an `rcc` run, on the commit the pull
   request actually shows, naming the jobs that failed.
+  The status reflects the run as it is when this action reads it, not as the
+  triggering event described it, so that events handled out of order cannot
+  leave a stale status behind.
+  The event's values are used if the run cannot be read or the read is stale:
+  older than the event it is compared with.
   
   Holds the rules of the security note in the workflow that calls it: the run's
   metadata is attacker-controlled, so nothing is interpolated into the script and
@@ -9,7 +14,7 @@ description: >
 
 inputs:
   gh-token:
-    description: "Token with `statuses: write`."
+    description: "Token with `statuses: write`, `actions: read` and `contents: read`."
     required: true
   repo:
     description: "This repository."
@@ -18,13 +23,13 @@ inputs:
     description: "The triggering run."
     required: true
   run-attempt:
-    description: "The triggering run's attempt."
+    description: "The triggering run's attempt, used if the run cannot be read or the read is stale."
     required: true
   run-status:
-    description: "The triggering run's status."
+    description: "The triggering run's status, used if the run cannot be read or the read is stale."
     required: true
   run-conclusion:
-    description: "The triggering run's conclusion."
+    description: "The triggering run's conclusion, used if the run cannot be read or the read is stale."
     required: true
   run-url:
     description: "The triggering run's URL."
@@ -57,6 +62,62 @@ runs:
         HEAD_REPO: ${{ inputs.head-repo }}
       run: |
         set -euo pipefail
+
+        # The event is a snapshot of the run at the time it fired, and the two
+        # events of one run are neither delivered nor picked up by a runner in
+        # order: a `requested` handled after `completed` would leave `pending`
+        # for good. So the run is read again, and its state now replaces the
+        # event's, with three exceptions where the event's own values stand:
+        #
+        # - The read fails, or does not return a run, which has a known status
+        #   and a numeric attempt.
+        # - The read reports an older attempt than the event's.
+        # - The event says `completed` and the read reports the same attempt
+        #   as not completed. A run does not go back within one attempt, so
+        #   that read is stale, and `pending` written from it would stay.
+        #   Likewise, a read of the same attempt as completed without a
+        #   conclusion keeps the event's conclusion.
+        #
+        # Attempts are compared as numbers. An event's attempt that is not a
+        # number counts as the attempt read.
+        #
+        # A re-run is covered by the read: a late `completed` of the previous
+        # attempt sees the newer attempt and writes that one's state.
+        if current=$(
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}" \
+            --jq '"\(.status) \(.conclusion // "none") \(.run_attempt)"'
+        ); then
+          read -r now_status now_conclusion now_attempt _ <<< "${current}" || true
+          if ! [[ "${now_status}" =~ ^(queued|in_progress|completed|waiting|requested|pending)$ &&
+                  "${now_attempt}" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Could not read the run's current state, using the event's"
+          else
+            now_attempt=$((10#${now_attempt}))
+            if [[ "${RUN_ATTEMPT}" =~ ^[0-9]+$ ]]; then
+              RUN_ATTEMPT=$((10#${RUN_ATTEMPT}))
+            else
+              RUN_ATTEMPT="${now_attempt}"
+            fi
+
+            if [ "${now_attempt}" -lt "${RUN_ATTEMPT}" ]; then
+              echo "The run reads as attempt ${now_attempt}, older than the event's, using the event's"
+            elif [ "${RUN_STATUS}" = "completed" ] && [ "${now_attempt}" -eq "${RUN_ATTEMPT}" ] &&
+                 [ "${now_status}" != "completed" ]; then
+              echo "The run reads as ${now_status} after its completed event, using the event's"
+            else
+              if [ "${RUN_STATUS}" = "completed" ] && [ "${now_attempt}" -eq "${RUN_ATTEMPT}" ] &&
+                 [ "${now_conclusion}" = "none" ]; then
+                echo "The run reads as completed without a conclusion, using the event's conclusion"
+              else
+                RUN_CONCLUSION="${now_conclusion}"
+              fi
+              RUN_STATUS="${now_status}"
+              RUN_ATTEMPT="${now_attempt}"
+            fi
+          fi
+        else
+          echo "::warning::Could not read the run's current state, using the event's"
+        fi
 
         sha=""
 
