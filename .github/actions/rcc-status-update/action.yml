@@ -12,7 +12,7 @@ description: >
 
 inputs:
   gh-token:
-    description: "Token with `statuses: write` and `actions: read`."
+    description: "Token with `statuses: write`, `actions: read` and `contents: read`."
     required: true
   repo:
     description: "This repository."
@@ -64,15 +64,36 @@ runs:
         # The event is a snapshot of the run at the time it fired, and the two
         # events of one run are neither delivered nor picked up by a runner in
         # order: a `requested` handled after `completed` would leave `pending`
-        # for good. So the status written is the run's state now, whichever
-        # event woke this job. A re-run is covered the same way: a late
-        # `completed` of the previous attempt reads the new attempt as running.
-        # If the read fails, the event's own values stand.
+        # for good. So the run is read again, and its state now replaces the
+        # event's, with three exceptions where the event's own values stand:
+        #
+        # - The read fails, or does not return a run: a known status and a
+        #   numeric attempt.
+        # - The read reports an older attempt than the event's.
+        # - The event says `completed` and the read reports the same attempt
+        #   as not completed. A run does not go back within one attempt, so
+        #   that read is stale, and `pending` written from it would stay.
+        #
+        # A re-run is covered by the read: a late `completed` of the previous
+        # attempt sees the newer attempt and writes that one's state.
         if current=$(
           gh api "repos/${REPO}/actions/runs/${RUN_ID}" \
             --jq '"\(.status) \(.conclusion // "none") \(.run_attempt)"'
         ); then
-          read -r RUN_STATUS RUN_CONCLUSION RUN_ATTEMPT <<< "${current}"
+          read -r now_status now_conclusion now_attempt _ <<< "${current}" || true
+          if ! [[ "${now_status}" =~ ^(queued|in_progress|completed|waiting|requested|pending)$ &&
+                  "${now_attempt}" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Could not read the run's current state, using the event's"
+          elif [[ "${RUN_ATTEMPT}" =~ ^[0-9]+$ ]] && [ "${now_attempt}" -lt "${RUN_ATTEMPT}" ]; then
+            echo "The run reads as attempt ${now_attempt}, older than the event's, using the event's"
+          elif [ "${RUN_STATUS}" = "completed" ] && [ "${now_attempt}" = "${RUN_ATTEMPT}" ] &&
+               [ "${now_status}" != "completed" ]; then
+            echo "The run reads as ${now_status} after its completed event, using the event's"
+          else
+            RUN_STATUS="${now_status}"
+            RUN_CONCLUSION="${now_conclusion}"
+            RUN_ATTEMPT="${now_attempt}"
+          fi
         else
           echo "::warning::Could not read the run's current state, using the event's"
         fi
