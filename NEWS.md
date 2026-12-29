@@ -1,5 +1,12 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# cynkratemplate 0.0.2.9045
+
+## Bug fixes
+
+- Write the `rcc` status from the run's current state, not from the event (#187).
+
+
 # cynkratemplate 0.0.2.9044
 
 ## Bug fixes
