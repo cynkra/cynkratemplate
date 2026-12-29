@@ -1,7 +1,10 @@
 name: "Update commit status"
 description: >
-  Set the `rcc` commit status from a finished `rcc` run, on the commit the pull
+  Set the `rcc` commit status from an `rcc` run, on the commit the pull
   request actually shows, naming the jobs that failed.
+  The status reflects the run as it is when this action reads it, not as the
+  triggering event described it, so that events handled out of order cannot
+  leave a stale status behind.
   
   Holds the rules of the security note in the workflow that calls it: the run's
   metadata is attacker-controlled, so nothing is interpolated into the script and
@@ -9,7 +12,7 @@ description: >
 
 inputs:
   gh-token:
-    description: "Token with `statuses: write`."
+    description: "Token with `statuses: write` and `actions: read`."
     required: true
   repo:
     description: "This repository."
@@ -18,13 +21,13 @@ inputs:
     description: "The triggering run."
     required: true
   run-attempt:
-    description: "The triggering run's attempt."
+    description: "The triggering run's attempt, used if the run cannot be read."
     required: true
   run-status:
-    description: "The triggering run's status."
+    description: "The triggering run's status, used if the run cannot be read."
     required: true
   run-conclusion:
-    description: "The triggering run's conclusion."
+    description: "The triggering run's conclusion, used if the run cannot be read."
     required: true
   run-url:
     description: "The triggering run's URL."
@@ -57,6 +60,22 @@ runs:
         HEAD_REPO: ${{ inputs.head-repo }}
       run: |
         set -euo pipefail
+
+        # The event is a snapshot of the run at the time it fired, and the two
+        # events of one run are neither delivered nor picked up by a runner in
+        # order: a `requested` handled after `completed` would leave `pending`
+        # for good. So the status written is the run's state now, whichever
+        # event woke this job. A re-run is covered the same way: a late
+        # `completed` of the previous attempt reads the new attempt as running.
+        # If the read fails, the event's own values stand.
+        if current=$(
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}" \
+            --jq '"\(.status) \(.conclusion // "none") \(.run_attempt)"'
+        ); then
+          read -r RUN_STATUS RUN_CONCLUSION RUN_ATTEMPT <<< "${current}"
+        else
+          echo "::warning::Could not read the run's current state, using the event's"
+        fi
 
         sha=""
 
