@@ -38,6 +38,9 @@ jobs:
 
       - name: Show the diff and fail if the formatting is off
         run: |
+          # No line ending warnings: they put file names of the pull request in the log
+          git config core.safecrlf false
+
           if git diff --quiet; then
             exit 0
           fi
@@ -71,7 +74,7 @@ jobs:
           } > "${summary}"
 
           # A fence longer than any run of backticks in the diff
-          longest=$({ grep -o '`\+' "${diff}" || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
+          longest=$({ grep -ao '`\+' "${diff}" || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
           fence=$(printf '`%.0s' $(seq 0 "$((longest > 2 ? longest : 2))"))
 
           # GitHub drops a job summary larger than 1 MiB
