@@ -38,23 +38,42 @@ jobs:
 
       - name: Show the diff and fail if the formatting is off
         run: |
+          # shellcheck disable=SC2016 # the backticks are Markdown
           if git diff --exit-code; then
             exit 0
           fi
 
+          diff="${RUNNER_TEMP}/format.diff"
+          summary="${RUNNER_TEMP}/summary.md"
+          git diff > "${diff}"
+
           {
-            cat << 'EOF'
-          ## Formatting needed
+            echo '## Formatting needed'
+            echo
+            echo 'Save the diff to a file and run `git apply` on it.'
+            # The same files that make the style action run each formatter
+            if [ -f air.toml ]; then
+              echo 'For R sources, you can also run `air format .`.'
+            fi
+            if [ -f .clang-format ]; then
+              echo 'For C and C++ sources, you can also run `clang-format-21 -i <files>`.'
+            fi
+            echo 'If the diff lists files you did not touch, update your branch from the base branch first.'
+            echo
+          } > "${summary}"
 
-          Run `air format .` (for C and C++ sources, `clang-format-21`),
-          or save the diff below to a file and `git apply` it.
+          # A fence longer than any run of backticks in the diff
+          longest=$({ grep -o '`\+' "${diff}" || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
+          fence=$(printf '`%.0s' $(seq 0 "$((longest > 2 ? longest : 2))"))
 
-          ````diff
-          EOF
-            git diff
-            echo '````'
-          } >> "${GITHUB_STEP_SUMMARY}"
+          # GitHub drops a job summary larger than 1 MiB
+          if [ "$(($(wc -c < "${summary}") + $(wc -c < "${diff}")))" -lt 1000000 ]; then
+            { echo "${fence}diff"; cat "${diff}"; echo "${fence}"; } >> "${summary}"
+          else
+            echo 'The diff is too large for this summary, see the log of this job.' >> "${summary}"
+          fi
+          cat "${summary}" >> "${GITHUB_STEP_SUMMARY}"
 
-          echo '::error title=Formatting needed::Apply the diff shown in the log or the summary of this job.'
+          echo '::error title=Formatting needed::Apply the diff shown in the log of this job.'
           exit 1
         shell: bash
