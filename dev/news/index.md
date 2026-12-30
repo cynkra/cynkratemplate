@@ -1,5 +1,12 @@
 # Changelog
 
+## cynkratemplate 0.0.2.9045
+
+### Bug fixes
+
+- Write the `rcc` status from the run’s current state, not from the
+  event ([\#187](https://github.com/cynkra/cynkratemplate/issues/187)).
+
 ## cynkratemplate 0.0.2.9044
 
 ### Bug fixes
