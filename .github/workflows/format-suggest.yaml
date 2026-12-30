@@ -38,13 +38,21 @@ jobs:
 
       - name: Show the diff and fail if the formatting is off
         run: |
-          if git diff --exit-code; then
+          if git diff --quiet; then
             exit 0
           fi
 
           diff="${RUNNER_TEMP}/format.diff"
           summary="${RUNNER_TEMP}/summary.md"
           git diff > "${diff}"
+
+          # The diff quotes the pull request, and the runner obeys workflow commands
+          # such as `::add-mask::` or `##[error]` in any step's output.
+          # Stop that while printing, until a token the contributor cannot know.
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::${token}"
+          cat "${diff}"
+          echo "::${token}::"
 
           # shellcheck disable=SC2016 # the backticks are Markdown
           {
