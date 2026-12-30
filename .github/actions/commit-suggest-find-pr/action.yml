@@ -13,6 +13,10 @@ inputs:
   head-owner:
     description: "The owner of the head repository."
     required: true
+  head-sha:
+    description: "Where set, only a pull request whose head is still this commit matches."
+    required: false
+    default: ""
 
 outputs:
   pr_number:
@@ -28,6 +32,7 @@ runs:
         GH_TOKEN: ${{ inputs.gh-token }}
         HEAD_BRANCH: ${{ inputs.head-branch }}
         HEAD_OWNER: ${{ inputs.head-owner }}
+        HEAD_SHA: ${{ inputs.head-sha }}
       run: |
         set -euo pipefail
 
@@ -39,9 +44,9 @@ runs:
             --repo "${GITHUB_REPOSITORY}" \
             --head "${HEAD_BRANCH}" \
             --state open \
-            --json number,headRepositoryOwner |
-            jq -r --arg owner "${HEAD_OWNER}" \
-              '[.[] | select(.headRepositoryOwner.login == $owner) | .number][0] // empty'
+            --json number,headRepositoryOwner,headRefOid |
+            jq -r --arg owner "${HEAD_OWNER}" --arg sha "${HEAD_SHA}" \
+              '[.[] | select(.headRepositoryOwner.login == $owner and ($sha == "" or .headRefOid == $sha)) | .number][0] // empty'
         ) || pr_number=""
 
         # Belt and braces: only ever emit a plain integer downstream.
