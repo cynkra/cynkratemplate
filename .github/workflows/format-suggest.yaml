@@ -39,6 +39,9 @@ jobs:
 
       - name: Show the diff and fail if the formatting is off
         run: |
+          # No line ending warnings: they put file names of the pull request in the log
+          git config core.safecrlf false
+
           if git diff --quiet; then
             exit 0
           fi
@@ -59,7 +62,7 @@ jobs:
           {
             echo '## Formatting needed'
             echo
-            echo 'Save the diff to a file and run `git apply` on it.'
+            echo 'Save the diff to a file that ends with a line break, which copying may drop, and run `git apply` on it from the top of the repository.'
             # The same files that make the style action run each formatter
             if [ -f air.toml ]; then
               echo 'For R sources, you can also run `air format .`.'
@@ -67,12 +70,12 @@ jobs:
             if [ -f .clang-format ]; then
               echo 'For C and C++ sources, you can also run `clang-format -i` (version 21) on the files in the diff.'
             fi
-            echo 'If the diff lists files you did not touch, update your branch from the base branch first, and apply what is left.'
+            echo 'If the diff lists files you did not touch or does not apply, update your branch from the base branch and push it, so that this check runs again.'
             echo
           } > "${summary}"
 
           # A fence longer than any run of backticks in the diff
-          longest=$({ grep -o '`\+' "${diff}" || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
+          longest=$({ grep -ao '`\+' "${diff}" || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
           fence=$(printf '`%.0s' $(seq 0 "$((longest > 2 ? longest : 2))"))
 
           # GitHub drops a job summary larger than 1 MiB
