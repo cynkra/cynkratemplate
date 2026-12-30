@@ -1,0 +1,38 @@
+name: "Comment on a pull request with its formatting diff"
+description: >
+  Post the `format-diff` artifact of a failed `format-suggest` run as a comment on pull request `pr-number`,
+  update that comment on later runs, and delete it once a run succeeds.
+  A failed run without the artifact changes nothing: it says nothing about the formatting.
+  The job needs `actions: read` and `pull-requests: write`, and no checkout.
+
+inputs:
+  gh-token:
+    description: "Token that reads the artifact and writes the comment."
+    required: true
+  run-id:
+    description: "The `format-suggest` run."
+    required: true
+  conclusion:
+    description: "The conclusion of that run: `success` or `failure`. Do not call the action for another one."
+    required: true
+  head-sha:
+    description: "The commit that run checked."
+    required: true
+  pr-number:
+    description: "The pull request to comment on."
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    # The inputs reach the script as environment variables, never spliced into the command.
+    - name: Post, update or delete the comment
+      env:
+        GH_TOKEN: ${{ inputs.gh-token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ inputs.run-id }}
+        CONCLUSION: ${{ inputs.conclusion }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+      run: bash "${{ github.action_path }}/format-comment.sh"
+      shell: bash

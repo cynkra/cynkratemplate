@@ -1,0 +1,11 @@
+name: "Test the actions of this repository"
+description: >
+  Runs the tests of actions that no workflow of this repository tests before a merge.
+
+runs:
+  using: "composite"
+  steps:
+    - name: Test commit-suggest-format
+      if: github.job == 'rcc-smoke'
+      run: bash .github/actions/commit-suggest-format/test.sh
+      shell: bash
