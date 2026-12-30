@@ -19,7 +19,6 @@ jobs:
     timeout-minutes: 15 # longest run seen: 1 min
     # Only run this job if changes come from a fork.
     # We commit changes directly on the main repository.
-    if: github.event.pull_request.head.repo.full_name != github.repository
 
     permissions:
       contents: read
@@ -36,6 +35,12 @@ jobs:
       # By full name: the packages that carry this workflow have no copy of the action.
       - name: Format
         uses: cynkra/cynkratemplate/.github/actions/style@main
+
+      - name: Change files, for a test
+        run: |
+          printf 'x <- 1 # ``` tick\n' >> R/autolink.R
+          printf 'Test.\n' >> README.Rmd
+        shell: bash
 
       - name: Show the diff and fail if the formatting is off
         run: |
@@ -106,3 +111,58 @@ jobs:
           name: format-diff
           path: ${{ runner.temp }}/format.diff
           if-no-files-found: ignore
+
+  test-comment:
+    needs: format-suggest
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Find the pull request
+        id: find
+        uses: ./.github/actions/commit-suggest-find-pr
+        with:
+          gh-token: ${{ github.token }}
+          head-branch: ${{ github.head_ref }}
+          head-owner: ${{ github.repository_owner }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+      - name: Build the comment without posting it
+        env:
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          CONCLUSION: failure
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ steps.find.outputs.pr_number }}
+        run: |
+          mkdir "${RUNNER_TEMP}/bin"
+          export REAL; REAL=$(command -v gh)
+          cat > "${RUNNER_TEMP}/bin/gh" <<'EOS'
+          #!/usr/bin/env bash
+          case "$*" in
+            *"-X POST"*) f="${@: -1}"; cp "${f#body=@}" "${RUNNER_TEMP}/body.md" ;;
+            *"-X "*) exit 1 ;;
+            *) exec "${REAL}" "$@" ;;
+          esac
+          EOS
+          chmod +x "${RUNNER_TEMP}/bin/gh"
+          PATH="${RUNNER_TEMP}/bin:${PATH}" bash .github/actions/commit-suggest-format/format-comment.sh
+          cat "${RUNNER_TEMP}/body.md" >> "${GITHUB_STEP_SUMMARY}"
+        shell: bash
+      - name: Run the commands of the comment as they stand
+        run: |
+          sed -n '/^```bash$/,/^```$/p' "${RUNNER_TEMP}/body.md" | grep -v '^```' > "${RUNNER_TEMP}/commands.sh"
+          test "$(wc -l < "${RUNNER_TEMP}/commands.sh")" = 2
+          bash -e "${RUNNER_TEMP}/commands.sh"
+          test "$(git status --porcelain)" = $' M R/autolink.R\n M README.Rmd'
+          test "$(tail -n 1 R/autolink.R)" = 'x <- 1 # ``` tick'
+        shell: bash
