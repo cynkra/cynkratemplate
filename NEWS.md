@@ -1,5 +1,14 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# cynkratemplate 0.0.2.9046
+
+## Continuous integration
+
+- Post the formatting diff as a comment on fork pull requests (#190).
+
+- Run format-suggest on pull_request (#188).
+
+
 # cynkratemplate 0.0.2.9045
 
 ## Bug fixes
