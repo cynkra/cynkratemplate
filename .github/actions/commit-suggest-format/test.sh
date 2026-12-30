@@ -94,6 +94,7 @@ lacks() { ! grep -qF -- "$1" "${tmp}/body" || fail "  the comment has: $1"; }
 # The comment links to the run, and shows nothing of the diff.
 linked() { # <reason>
   has "$1"
+  has 'Look at the downloaded file before you apply it'
   has '(https://github.com/o/r/actions/runs/1)'
   lacks '<details>'
   lacks 'diff --git'
@@ -137,6 +138,9 @@ expect "a success deletes both comments" $'DELETE repos/o/r/issues/comments/22\n
 # Runs that say nothing about the formatting
 echo '{"artifacts": []}' >"${tmp}/artifacts.json"
 expect "a failure without an artifact" ""
+echo "[${own}]" >"${tmp}/comments.json"
+expect "a canceled run deletes nothing" "" cancelled
+echo '[]' >"${tmp}/comments.json"
 echo '{"artifacts": [{"id": 5, "size_in_bytes": 100, "expired": true}]}' >"${tmp}/artifacts.json"
 expect "an expired artifact" ""
 echo '{"artifacts": [{"id": 5, "size_in_bytes": 1, "expired": false}, {"id": 4, "size_in_bytes": 1, "expired": false}]}' >"${tmp}/artifacts.json"

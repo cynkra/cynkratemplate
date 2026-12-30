@@ -123,6 +123,10 @@ jobs:
       github.event.workflow_run.path == '.github/workflows/format-suggest.yaml' &&
       contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
 
+    # Two runs for the same commit, such as a repeated one, take turns, so that not both post
+    concurrency:
+      group: format-suggest-comment-${{ github.event.workflow_run.head_sha }}
+
     permissions:
       # Required to read the artifact of another run
       actions: read

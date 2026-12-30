@@ -97,7 +97,7 @@ elif [ "$(($(wc -c <"${diff}") + 2 * fence_bytes))" -gt "${max_bytes}" ]; then
   hidden='The diff is too long for a comment.'
 # Control characters apart from tabs, format characters such as bidirectional controls, private-use characters
 elif ! iconv -f UTF-8 -t UTF-8 "${diff}" >/dev/null 2>&1 || ! lacks -P '[^\P{Cc}\t]|[\p{Cf}\p{Co}]'; then
-  hidden='The diff is not shown here because it may hold characters that a comment does not show, such as carriage returns or bidirectional controls. **Look at the downloaded file before you apply it**, for example with `cat -v`.'
+  hidden='The diff is not shown here because it may hold characters that a comment does not show, such as carriage returns or bidirectional controls.'
 # The comment for `rcc` is found by this text anywhere in a comment, and would replace this one.
 elif ! lacks -F 'thollander/actions-comment-pull-request'; then
   hidden='The diff is not shown here because it holds a text by which a workflow finds its own comments.'
@@ -118,7 +118,7 @@ dir="../format-diff-${RUN_ID}"
   echo '## Formatting needed'
   echo
   echo "The \`format-suggest\` check found formatting to fix in ${HEAD_SHA}."
-  [ -z "${hidden}" ] || echo "${hidden}"
+  [ -z "${hidden}" ] || echo "${hidden} **Look at the downloaded file before you apply it**, for example with \`cat -v\`."
   echo
   echo 'To get the diff, run this from the top of the repository:'
   echo
