@@ -37,7 +37,8 @@ jobs:
         uses: cynkra/cynkratemplate/.github/actions/style@main
 
       - name: Change a file, for a test
-        run: printf '\nx <- 1 # ``` tick\n' >> R/autolink.R
+        run: |
+          printf 'x <- 1 # ``` tick\n' >> R/autolink.R
         shell: bash
 
       - name: Show the diff and fail if the formatting is off
