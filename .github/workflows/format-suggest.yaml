@@ -38,7 +38,6 @@ jobs:
 
       - name: Show the diff and fail if the formatting is off
         run: |
-          # shellcheck disable=SC2016 # the backticks are Markdown
           if git diff --exit-code; then
             exit 0
           fi
@@ -47,6 +46,7 @@ jobs:
           summary="${RUNNER_TEMP}/summary.md"
           git diff > "${diff}"
 
+          # shellcheck disable=SC2016 # the backticks are Markdown
           {
             echo '## Formatting needed'
             echo
