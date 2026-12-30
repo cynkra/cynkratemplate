@@ -83,3 +83,8 @@ jobs:
           echo '::error title=Formatting needed::Apply the diff shown in the log of this job.'
           exit 1
         shell: bash
+
+      # TEST BRANCH: print what was appended to the job summary
+      - name: Print the summary file
+        if: always()
+        run: base64 "${RUNNER_TEMP}/summary.md"
