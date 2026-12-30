@@ -14,7 +14,7 @@ inputs:
     description: "The owner of the head repository."
     required: true
   head-sha:
-    description: "Where set, only a pull request whose head is still this commit matches."
+    description: "Where set, only a pull request whose head is still this commit matches, and a failed lookup is an error."
     required: false
     default: ""
 
@@ -47,7 +47,14 @@ runs:
             --json number,headRepositoryOwner,headRefOid |
             jq -r --arg owner "${HEAD_OWNER}" --arg sha "${HEAD_SHA}" \
               '[.[] | select(.headRepositoryOwner.login == $owner and ($sha == "" or .headRefOid == $sha)) | .number][0] // empty'
-        ) || pr_number=""
+        ) || {
+          pr_number=""
+          # A failed lookup is no missing pull request; callers without `head-sha` do not tell them apart.
+          if [ -n "${HEAD_SHA}" ]; then
+            echo "::error::The lookup of the pull request failed."
+            exit 1
+          fi
+        }
 
         # Belt and braces: only ever emit a plain integer downstream.
         if ! printf '%s' "${pr_number}" | grep -qE '^[0-9]+$'; then

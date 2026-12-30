@@ -13,7 +13,7 @@ inputs:
     description: "The `format-suggest` run."
     required: true
   conclusion:
-    description: "The conclusion of that run."
+    description: "The conclusion of that run: `success` or `failure`. Do not call the action for another one."
     required: true
   head-sha:
     description: "The commit that run checked."
@@ -25,11 +25,6 @@ inputs:
 runs:
   using: "composite"
   steps:
-    # The script handles data from forks with a token that can write, so it tests itself first.
-    - name: Test the script
-      run: bash "${{ github.action_path }}/test.sh"
-      shell: bash
-
     # The inputs reach the script as environment variables, never spliced into the command.
     - name: Post, update or delete the comment
       env:

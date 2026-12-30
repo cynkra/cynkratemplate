@@ -62,7 +62,14 @@ jobs:
           {
             echo '## Formatting needed'
             echo
-            echo 'Save the diff to a file that ends with a line break, which copying may drop, and run `git apply` on it from the top of the repository.'
+            echo 'From the top of the repository, run:'
+            echo
+            echo '```bash'
+            echo "gh run download ${GITHUB_RUN_ID} --repo ${GITHUB_REPOSITORY} --name format-diff --dir ../format-diff-${GITHUB_RUN_ID}"
+            echo "git apply ../format-diff-${GITHUB_RUN_ID}/format.diff"
+            echo '```'
+            echo
+            echo 'Without `gh`, save the diff to a file that ends with a line break, which copying may drop, and run `git apply` on that file in the same place.'
             # The same files that make the style action run each formatter
             if [ -f air.toml ]; then
               echo 'For R sources, you can also run `air format .`.'
