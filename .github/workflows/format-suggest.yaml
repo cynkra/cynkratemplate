@@ -56,9 +56,9 @@ jobs:
               echo 'For R sources, you can also run `air format .`.'
             fi
             if [ -f .clang-format ]; then
-              echo 'For C and C++ sources, you can also run `clang-format-21 -i <files>`.'
+              echo 'For C and C++ sources, you can also run `clang-format -i` (version 21) on the files in the diff.'
             fi
-            echo 'If the diff lists files you did not touch, update your branch from the base branch first.'
+            echo 'If the diff lists files you did not touch, update your branch from the base branch first, and apply what is left.'
             echo
           } > "${summary}"
 
