@@ -52,11 +52,11 @@ jobs:
   commit-suggest:
     runs-on: ubuntu-26.04
     timeout-minutes: 15 # longest run seen: 1 min
-    # A run with a patch fails.
+    # A run with a patch fails, or times out in a later step.
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.path != '.github/workflows/format-suggest.yaml' &&
-      github.event.workflow_run.conclusion == 'failure'
+      contains(fromJSON('["failure", "timed_out"]'), github.event.workflow_run.conclusion)
 
     permissions:
       # Required to list the artifacts of another run

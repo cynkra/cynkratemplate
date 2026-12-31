@@ -28,6 +28,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 echo "${method} ${path}" >>"${FAKE}/requests"
+[ ! -e "${FAKE}/broken" ] || exit 1
 case "${method} ${path}" in
   "GET repos/o/r/actions/runs/1/artifacts?name="*) cat "${FAKE}/artifacts.json" ;;
   "GET "*) echo "Unexpected: ${path}" >&2; exit 1 ;;
@@ -99,6 +100,15 @@ expect "a failure without an artifact" ""
 echo '{"artifacts": [{"id": 5, "name": "secret-name", "expired": true}]}' >"${tmp}/artifacts.json"
 expect "an expired artifact" ""
 echo "${one}" >"${tmp}/artifacts.json"
+
+touch "${tmp}/broken"
+rm -f "${tmp}/requests"
+if CONCLUSION=failure bash "${dir}/format-comment.sh" >/dev/null 2>&1 || grep -q POST "${tmp}/requests"; then
+  fail "a failed lookup passes"
+else
+  echo "ok       a failed lookup fails the script and posts nothing"
+fi
+rm "${tmp}/broken"
 
 rejects() { # <name> <value>
   rm -f "${tmp}/requests"
