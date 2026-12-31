@@ -1,6 +1,6 @@
 # Comments on pull requests from forks, whose own runs cannot:
 # where a run of `rcc` or `format-suggest.yaml` has changes to apply,
-# a new comment links to the summary of that run, which shows the diff.
+# a new comment links to the summary of that run, which says how to apply them.
 #
 # SECURITY -- `workflow_run` is a privileged trigger.
 # It runs from the default branch of the BASE repository
@@ -52,11 +52,11 @@ jobs:
   commit-suggest:
     runs-on: ubuntu-26.04
     timeout-minutes: 15 # longest run seen: 1 min
-    # A successful run can have a patch as well.
+    # A run with a patch fails.
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.path != '.github/workflows/format-suggest.yaml' &&
-      !contains(fromJSON('["cancelled", "skipped"]'), github.event.workflow_run.conclusion)
+      github.event.workflow_run.conclusion == 'failure'
 
     permissions:
       # Required to list the artifacts of another run
@@ -82,22 +82,21 @@ jobs:
           gh-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
           run-attempt: ${{ github.event.workflow_run.run_attempt }}
+          run-started-at: ${{ github.event.workflow_run.run_started_at }}
           conclusion: ${{ github.event.workflow_run.conclusion }}
           head-sha: ${{ github.event.workflow_run.head_sha }}
           pr-number: ${{ steps.find-pr.outputs.pr_number }}
           artifact: changes-patch
-          post-on-success: true
           finding: The `rcc` check has changes to apply
 
   format-suggest-comment:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # Not for skipped runs, as for every pull request from this repository,
-    # and not for canceled ones, which say nothing about the formatting.
+    # A run that finds something to format fails.
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.path == '.github/workflows/format-suggest.yaml' &&
-      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+      github.event.workflow_run.conclusion == 'failure'
 
     permissions:
       # Required to list the artifacts of another run
@@ -123,6 +122,7 @@ jobs:
           gh-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
           run-attempt: ${{ github.event.workflow_run.run_attempt }}
+          run-started-at: ${{ github.event.workflow_run.run_started_at }}
           conclusion: ${{ github.event.workflow_run.conclusion }}
           head-sha: ${{ github.event.workflow_run.head_sha }}
           pr-number: ${{ steps.find-pr.outputs.pr_number }}

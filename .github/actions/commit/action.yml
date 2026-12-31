@@ -90,7 +90,10 @@ runs:
       if: steps.check.outputs.has_changes == 'true' && steps.repo-state.outputs.foreign == 'true'
       run: |
         set -x
-        git diff > changes.patch
+        # With new files and binary ones; `--ignore-removal` keeps deletions in the diff.
+        git add --intent-to-add --ignore-removal .
+        git diff --binary > changes.patch
+        git reset -q
         echo "Patch file created with uncommitted changes"
         cat changes.patch
       shell: bash

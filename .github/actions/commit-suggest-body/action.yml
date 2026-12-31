@@ -29,6 +29,6 @@ runs:
         [[ "${RUN_ID}" =~ ^[0-9]+$ ]] || { echo "RUN_ID is not valid." >&2; exit 1; }
 
         # shellcheck disable=SC2016 # the backticks are Markdown
-        printf 'The `rcc` check has changes to apply. [The summary of the run](%s) shows the diff and how to apply it.\n' \
+        printf 'The `rcc` check has changes to apply. [The summary of the run](%s) says how to apply it.\n' \
           "${GITHUB_SERVER_URL}/${REPO}/actions/runs/${RUN_ID}" > comment.md
       shell: bash

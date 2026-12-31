@@ -14,7 +14,7 @@ inputs:
     description: "The run to link to."
     required: true
   conclusion:
-    description: "The conclusion of that run. `success` posts nothing unless `post-on-success` is `true`."
+    description: "The conclusion of that run. `success` posts nothing."
     required: true
   head-sha:
     description: "The commit that run checked."
@@ -26,14 +26,14 @@ inputs:
     description: "Where set, link to this attempt of the run."
     required: false
     default: ""
+  run-started-at:
+    description: "Where set, count only artifacts created since then, as in `2026-12-31T17:52:21Z`: the start of the attempt."
+    required: false
+    default: ""
   artifact:
     description: "The artifact that says that the run has changes to apply."
     required: false
     default: "format-diff"
-  post-on-success:
-    description: "Set to `true` where a successful run can have changes to apply."
-    required: false
-    default: "false"
   finding:
     description: "The start of the comment's first sentence, which goes on with the commit."
     required: false
@@ -49,11 +49,11 @@ runs:
         REPO: ${{ github.repository }}
         RUN_ID: ${{ inputs.run-id }}
         RUN_ATTEMPT: ${{ inputs.run-attempt }}
+        RUN_STARTED_AT: ${{ inputs.run-started-at }}
         CONCLUSION: ${{ inputs.conclusion }}
         HEAD_SHA: ${{ inputs.head-sha }}
         PR_NUMBER: ${{ inputs.pr-number }}
         ARTIFACT: ${{ inputs.artifact }}
-        POST_ON_SUCCESS: ${{ inputs.post-on-success }}
         FINDING: ${{ inputs.finding }}
       run: bash "${{ github.action_path }}/format-comment.sh"
       shell: bash
