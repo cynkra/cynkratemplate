@@ -4,7 +4,8 @@
 # Their runs get a read-only token and no secrets,
 # so the job cannot comment on the pull request:
 # it fails, shows the diff in the log and in the job summary,
-# and uploads it for `commit-suggest.yaml` to post as a comment.
+# and uploads it.
+# `commit-suggest.yaml` posts a comment that links to the summary.
 on:
   pull_request:
 
@@ -97,7 +98,9 @@ jobs:
           exit 1
         shell: bash
 
-      # `commit-suggest.yaml` reads this artifact by its name and the name of the file.
+      # For `gh run download`.
+      # `commit-suggest.yaml` only asks whether an artifact of this name exists,
+      # to tell a formatting failure from another one.
       # There is no file if an earlier step failed.
       - name: Upload the diff
         if: failure()
