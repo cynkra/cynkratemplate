@@ -1,8 +1,6 @@
 # Comments on pull requests from forks, whose own runs cannot:
-#
-#   * `commit-suggest` posts the patch produced by the `rcc` workflow.
-#   * `format-suggest-comment` posts the diff produced by the `format-suggest.yaml` workflow,
-#     and deletes that comment once the formatting is right.
+# where a run of `rcc` or `format-suggest.yaml` has changes to apply,
+# a new comment links to the summary of that run, which says how to apply them.
 #
 # SECURITY -- `workflow_run` is a privileged trigger.
 # It runs from the default branch of the BASE repository
@@ -15,22 +13,19 @@
 #     permits `"`, `` ` ``, `;` and `$(...)` in branch names.
 #   * `head_commit.message`, repository descriptions and similar fields
 #     are free text and may contain quotes.
-#   * The `changes-patch` and `format-diff` artifacts were produced by runs
-#     that a fork controls, so their contents are arbitrary:
-#     any files, under any names, of any size.
 #   * The run itself: a fork can edit its copy of either workflow,
-#     or give another one the same name, so neither the conclusion
-#     nor an artifact proves that the checks ran.
-#     All a fork gains is the content of a comment on its own pull request,
-#     which is found from the event and never from an artifact.
+#     or give another one the same name,
+#     so neither the conclusion nor the presence of an artifact proves that the checks ran.
+#     All a fork gains is a comment on its own pull request,
+#     which is found from the event and never from an artifact,
+#     and whose text holds nothing the run produced.
 #
-# Consequently no field of the event is ever interpolated with `${{ }}`
+# Consequently no artifact is downloaded or read,
+# only its presence is asked for,
+# and no field of the event is ever interpolated with `${{ }}`
 # into a shell script; values are passed through the environment
 # so the shell treats them as inert data.
-# The pull request head is deliberately NOT checked out:
-# the jobs only need the artifacts, and not checking out
-# avoids placing a credentialed `.git/config`
-# next to attacker-controlled files.
+# The pull request head is not checked out, as the jobs need no files.
 # That is why the steps below name their actions in full
 # rather than as `./.github/workflows/...`:
 # an action is fetched into the runner's action cache and not into the
@@ -57,84 +52,20 @@ jobs:
   commit-suggest:
     runs-on: ubuntu-26.04
     timeout-minutes: 15 # longest run seen: 1 min
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path != '.github/workflows/format-suggest.yaml'
-
-    permissions:
-      # Required by actions/download-artifact to read another run's artifacts.
-      # The workflow did not previously request this, so the download could
-      # only ever have failed -- silently, under `continue-on-error: true`.
-      actions: read
-      # `contents: read` is deliberately absent: the pull request checkout is
-      # gone, and nothing else in this job reads the repository.
-      # Required to post the suggestion comment
-      pull-requests: write
-
-    steps:
-      - name: Download artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: changes-patch
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
-        continue-on-error: true
-
-      - name: Check if artifact exists
-        id: check-artifact
-        run: |
-          if [ -f changes.patch ]; then
-            echo "has_diff=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_diff=false" >> $GITHUB_OUTPUT
-            echo "No changes-patch artifact found"
-          fi
-        shell: bash
-
-      - name: Find PR number for branch from correct head repository
-        id: find-pr
-        if: steps.check-artifact.outputs.has_diff == 'true'
-        uses: cynkra/cynkratemplate/.github/actions/commit-suggest-find-pr@main
-        with:
-          gh-token: ${{ github.token }}
-          head-branch: ${{ github.event.workflow_run.head_branch }}
-          head-owner: ${{ github.event.workflow_run.head_repository.owner.login }}
-      - name: Generate comment body
-        if: steps.check-artifact.outputs.has_diff == 'true' && steps.find-pr.outputs.pr_number != ''
-        uses: cynkra/cynkratemplate/.github/actions/commit-suggest-body@main
-        with:
-          run-id: ${{ github.event.workflow_run.id }}
-          repo: ${{ github.repository }}
-          pr-number: ${{ steps.find-pr.outputs.pr_number }}
-      - name: Post or update comment
-        if: steps.check-artifact.outputs.has_diff == 'true' && steps.find-pr.outputs.pr_number != ''
-        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        with:
-          pr-number: ${{ steps.find-pr.outputs.pr_number }}
-          file-path: comment.md
-          comment-tag: formatting-suggestions
-          mode: recreate
-
-  format-suggest-comment:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    # Not for skipped runs, as for every pull request from this repository,
-    # and not for canceled ones, which say nothing about the formatting.
+    # A run with a patch fails, or times out in a later step.
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.path == '.github/workflows/format-suggest.yaml' &&
-      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
-
-    # Two runs for the same commit, such as a repeated one, take turns, so that not both post
-    concurrency:
-      group: format-suggest-comment-${{ github.event.workflow_run.head_sha }}
+      github.event.workflow_run.path != '.github/workflows/format-suggest.yaml' &&
+      contains(fromJSON('["failure", "timed_out"]'), github.event.workflow_run.conclusion)
 
     permissions:
-      # Required to read the artifact of another run
+      # Required to list the artifacts of another run
       actions: read
-      # Required to find the pull request, and to post, update and delete the comment
+      # Required to find the pull request and to post the comment
       pull-requests: write
 
     steps:
-      # With the commit, so that a late run for an older one changes nothing
+      # With the commit, so that a late run for an older one posts nothing
       - name: Find PR number for branch from correct head repository
         id: find-pr
         uses: cynkra/cynkratemplate/.github/actions/commit-suggest-find-pr@main
@@ -144,12 +75,54 @@ jobs:
           head-owner: ${{ github.event.workflow_run.head_repository.owner.login }}
           head-sha: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Post, update or delete the comment
+      - name: Link to the run
         if: steps.find-pr.outputs.pr_number != ''
         uses: cynkra/cynkratemplate/.github/actions/commit-suggest-format@main
         with:
           gh-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
+          run-attempt: ${{ github.event.workflow_run.run_attempt }}
+          run-started-at: ${{ github.event.workflow_run.run_started_at }}
+          conclusion: ${{ github.event.workflow_run.conclusion }}
+          head-sha: ${{ github.event.workflow_run.head_sha }}
+          pr-number: ${{ steps.find-pr.outputs.pr_number }}
+          artifact: changes-patch
+          finding: The `rcc` check has changes to apply
+
+  format-suggest-comment:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    # A run that finds something to format fails.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/format-suggest.yaml' &&
+      github.event.workflow_run.conclusion == 'failure'
+
+    permissions:
+      # Required to list the artifacts of another run
+      actions: read
+      # Required to find the pull request and to post the comment
+      pull-requests: write
+
+    steps:
+      # With the commit, so that a late run for an older one posts nothing
+      - name: Find PR number for branch from correct head repository
+        id: find-pr
+        uses: cynkra/cynkratemplate/.github/actions/commit-suggest-find-pr@main
+        with:
+          gh-token: ${{ github.token }}
+          head-branch: ${{ github.event.workflow_run.head_branch }}
+          head-owner: ${{ github.event.workflow_run.head_repository.owner.login }}
+          head-sha: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Link to the run
+        if: steps.find-pr.outputs.pr_number != ''
+        uses: cynkra/cynkratemplate/.github/actions/commit-suggest-format@main
+        with:
+          gh-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          run-attempt: ${{ github.event.workflow_run.run_attempt }}
+          run-started-at: ${{ github.event.workflow_run.run_started_at }}
           conclusion: ${{ github.event.workflow_run.conclusion }}
           head-sha: ${{ github.event.workflow_run.head_sha }}
           pr-number: ${{ steps.find-pr.outputs.pr_number }}

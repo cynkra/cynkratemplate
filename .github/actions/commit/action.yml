@@ -90,7 +90,10 @@ runs:
       if: steps.check.outputs.has_changes == 'true' && steps.repo-state.outputs.foreign == 'true'
       run: |
         set -x
-        git diff > changes.patch
+        # With new files and binary ones; `--ignore-removal` keeps deletions in the diff.
+        git add --intent-to-add --ignore-removal .
+        git diff --binary > changes.patch
+        git reset -q
         echo "Patch file created with uncommitted changes"
         cat changes.patch
       shell: bash
@@ -105,7 +108,9 @@ runs:
     - name: Add patch summary on foreign branch
       if: steps.check.outputs.has_changes == 'true' && steps.repo-state.outputs.foreign == 'true'
       run: |
-        cat << 'EOF' >> $GITHUB_STEP_SUMMARY
+        summary="${RUNNER_TEMP}/patch-summary.md"
+
+        cat << 'EOF' > "${summary}"
         ## Formatting suggestions available
 
         A patch file with formatting suggestions has been generated. Since this PR is from a forked repository, the changes cannot be pushed automatically.
@@ -129,19 +134,29 @@ runs:
 
         ### Method 3: View the patch
 
-        <details>
-        <summary>Click to see the patch contents</summary>
-
-        ```diff
         EOF
 
-        cat changes.patch >> $GITHUB_STEP_SUMMARY
+        # A fence longer than any run of backticks in the patch
+        longest=$({ grep -ao '`\+' changes.patch || true; } | awk '{ if (length($0) > n) n = length($0) } END { print n + 0 }')
+        fence=$(printf '`%.0s' $(seq 0 "$((longest > 2 ? longest : 2))"))
 
-        cat << 'EOF' >> $GITHUB_STEP_SUMMARY
-        ```
+        # GitHub drops a job summary larger than 1 MiB
+        if [ "$(($(wc -c < "${summary}") + $(wc -c < changes.patch)))" -lt 1000000 ]; then
+          {
+            echo '<details>'
+            echo '<summary>Click to see the patch contents</summary>'
+            echo
+            echo "${fence}diff"
+            cat changes.patch
+            echo "${fence}"
+            echo
+            echo '</details>'
+          } >> "${summary}"
+        else
+          echo 'The patch is too large for this summary, see the log of this job.' >> "${summary}"
+        fi
 
-        </details>
-        EOF
+        cat "${summary}" >> "${GITHUB_STEP_SUMMARY}"
       shell: bash
 
     - name: Fail on foreign branch
